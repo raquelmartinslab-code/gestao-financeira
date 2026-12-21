@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestão Financeira 2027</title>
+  <title>Gestão Financeira</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -140,7 +140,7 @@
       <div class="w-16 h-16 mx-auto rounded-2xl bg-slatebrand-900 flex items-center justify-center shadow-inner">
         <i data-lucide="wallet" class="w-8 h-8 text-sky-200"></i>
       </div>
-      <h1 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">Gestão Financeira 2027</h1>
+      <h1 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">Gestão Financeira</h1>
       <p class="mt-2 text-sm leading-6 text-slate-500">Entre com sua conta Google para acessar suas contas de qualquer aparelho. Cada pessoa vê somente os próprios dados.</p>
       <button onclick="signInWithGoogle()" id="loginButton"
         class="mt-6 w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-800 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait">
@@ -175,8 +175,8 @@
           <i data-lucide="wallet" class="w-5 h-5 text-sky-200"></i>
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Gestão Financeira 2027</h1>
-          <p class="text-xs text-slate-300">Controle anual de contas a pagar e despesas fixas</p>
+          <h1 id="appTitle" class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Gestão Financeira 2027</h1>
+          <p class="text-xs text-slate-300">Controle de contas a pagar e despesas fixas, ano a ano</p>
         </div>
       </div>
 
@@ -186,6 +186,19 @@
           <img id="userPhoto" alt="" referrerpolicy="no-referrer" class="hidden w-8 h-8 rounded-full border border-slatebrand-500/50 object-cover" />
           <span id="userName" class="text-xs font-medium text-slate-100 max-w-[150px] truncate"></span>
         </div>
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-800 text-slate-100 border border-slatebrand-600/50" title="Escolher o ano exibido">
+          <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Ano</span>
+          <select id="yearSelect" class="bg-transparent text-slate-100 font-semibold focus:outline-none cursor-pointer [&>option]:text-slate-800" onchange="setSelectedYear(this.value)" aria-label="Ano exibido">
+            <option value="2026">2026</option>
+            <option value="2027" selected>2027</option>
+            <option value="2028">2028</option>
+            <option value="2029">2029</option>
+            <option value="2030">2030</option>
+            <option value="2031">2031</option>
+            <option value="2032">2032</option>
+          </select>
+        </label>
         <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-800 text-slate-100 border border-slatebrand-600/50" title="Mudar a cor do tema">
           <i data-lucide="palette" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Tema</span>
@@ -307,7 +320,11 @@
     // =========================================================================
     // CONSTANTES E ESTADO GLOBAL
     // =========================================================================
-    const YEAR = 2027;
+    const MIN_YEAR = 2026;
+    const MAX_YEAR = 2032;
+    const YEARS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i);
+    // Começa em 2027 (ano do planejamento dela); nos anos seguintes, no ano atual.
+    let selectedYear = Math.min(MAX_YEAR, Math.max(2027, new Date().getFullYear()));
     const MONTHS = [
       { id: 0, short: 'Jan', full: 'Janeiro' },
       { id: 1, short: 'Fev', full: 'Fevereiro' },
@@ -325,7 +342,7 @@
 
     // Estado da aplicação
     let state = {
-      fixedExpenses: [], // { id, description, day, amount, startMonth, monthsCount }
+      fixedExpenses: [], // { id, description, day, amount, startMonth, startYear, monthsCount } (registros antigos sem startYear = 2027)
       entries: []        // { id, fixedId (opcional), kind ('fixed' | 'variable'), description, dueDate (YYYY-MM-DD), amount, status ('paid' | 'open' | 'overdue') }
     };
 
@@ -388,10 +405,10 @@
       return `${y}-${m}-${d}`;
     }
 
-    // Data padrão do formulário de despesa variável: hoje, trazido para 2027.
+    // Data padrão do formulário de despesa variável: hoje, no ano selecionado.
     function defaultVariableDate() {
       const now = new Date();
-      return buildDateString(YEAR, now.getMonth(), now.getDate());
+      return buildDateString(selectedYear, now.getMonth(), now.getDate());
     }
 
     // Regra inteligente de status:
@@ -413,6 +430,57 @@
       return parseInt(parts[1], 10) - 1;
     }
 
+    function getYearFromISO(isoDate) {
+      if (!isoDate) return -1;
+      return parseInt(String(isoDate).split('-')[0], 10) || -1;
+    }
+
+    function entriesForYear(year) {
+      return state.entries.filter(e => getYearFromISO(e.dueDate) === year);
+    }
+
+    function entriesForMonth(year, monthIndex) {
+      return state.entries.filter(e => getYearFromISO(e.dueDate) === year && getMonthFromISO(e.dueDate) === monthIndex);
+    }
+
+    // Ano inicial da despesa fixa; registros antigos (sem startYear) são de 2027.
+    function getFixedStartYear(fx) {
+      const y = parseInt(fx?.startYear, 10);
+      return Number.isFinite(y) ? y : 2027;
+    }
+
+    // Mês/ano final do período de uma despesa fixa, cruzando anos se preciso.
+    function getFixedEnd(fx) {
+      const startAbs = getFixedStartYear(fx) * 12 + (parseInt(fx.startMonth, 10) || 0);
+      const endAbs = startAbs + Math.max(1, parseInt(fx.monthsCount, 10) || 1) - 1;
+      return { year: Math.floor(endAbs / 12), month: endAbs % 12 };
+    }
+
+    function setSelectedYear(year) {
+      const y = parseInt(year, 10);
+      if (!YEARS.includes(y)) return;
+      selectedYear = y;
+      updateYearUI();
+      renderTabs();
+      renderContent();
+    }
+
+    function updateYearUI() {
+      const sel = document.getElementById('yearSelect');
+      if (sel) sel.value = String(selectedYear);
+      const title = document.getElementById('appTitle');
+      if (title) title.textContent = `Gestão Financeira ${selectedYear}`;
+      document.title = `Gestão Financeira ${selectedYear}`;
+    }
+
+    // Navega para um mês específico, cruzando o ano nas pontas (dez -> jan do ano seguinte).
+    function goToMonth(year, monthIndex) {
+      if (year < MIN_YEAR || year > MAX_YEAR) return;
+      selectedYear = year;
+      updateYearUI();
+      switchTab(monthIndex);
+    }
+
     // Tipo da despesa: 'fixed' (fixa) ou 'variable' (variável).
     // Lançamentos antigos sem kind: fixa se veio de despesa fixa, senão variável.
     function getEntryKind(entry) {
@@ -431,7 +499,9 @@
 
     function sanitizeState(data) {
       return {
-        fixedExpenses: Array.isArray(data?.fixedExpenses) ? data.fixedExpenses : [],
+        fixedExpenses: Array.isArray(data?.fixedExpenses)
+          ? data.fixedExpenses.filter(f => f && typeof f === 'object').map(f => ({ ...f, startYear: getFixedStartYear(f) }))
+          : [],
         entries: Array.isArray(data?.entries)
           ? data.entries.filter(e => e && typeof e === 'object').map(e => ({ ...e, kind: getEntryKind(e) }))
           : []
@@ -556,7 +626,7 @@
 
       for (const m of MONTHS) {
         const active = activeTab === m.id;
-        const monthEntries = state.entries.filter(e => getMonthFromISO(e.dueDate) === m.id);
+        const monthEntries = entriesForMonth(selectedYear, m.id);
         const hasOverdue = monthEntries.some(e => getEffectiveStatus(e) === 'overdue');
 
         html += `
@@ -590,7 +660,8 @@
     // VISÃO: ABA GERAL (DESPESAS FIXAS & RESUMO ANUAL)
     // =========================================================================
     function buildGeralView() {
-      const annualTotals = calculateTotals(state.entries);
+      const annualTotals = calculateTotals(entriesForYear(selectedYear));
+      const allYearsTotals = calculateTotals(state.entries);
       const isEmpty = state.fixedExpenses.length === 0 && state.entries.length === 0;
 
       // Linhas da tabela de despesas fixas
@@ -599,15 +670,15 @@
         fixedRows = `
           <tr>
             <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">
-              Nenhuma despesa fixa cadastrada ainda. Use o formulário acima para cadastrar e replicar automaticamente nos meses de 2027.
+              Nenhuma despesa fixa cadastrada ainda. Use o formulário acima para cadastrar e replicar automaticamente nos meses, inclusive nos anos seguintes.
             </td>
           </tr>
         `;
       } else {
         fixedRows = state.fixedExpenses.map(fx => {
-          const startLabel = MONTHS[fx.startMonth]?.full || 'Janeiro';
-          const endIdx = Math.min(11, fx.startMonth + fx.monthsCount - 1);
-          const endLabel = MONTHS[endIdx]?.short || 'Dez';
+          const startLabel = `${MONTHS[fx.startMonth]?.short || 'Jan'}/${getFixedStartYear(fx)}`;
+          const fxEnd = getFixedEnd(fx);
+          const endLabel = `${MONTHS[fxEnd.month]?.short || 'Dez'}/${fxEnd.year}`;
           return `
             <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100 last:border-b-0">
               <td class="px-4 py-3 text-sm font-medium text-slate-800">${escapeHtml(fx.description)}</td>
@@ -642,12 +713,12 @@
 
       // Linhas do Resumo Anual Mês a Mês
       const monthSummaryRows = MONTHS.map(m => {
-        const mEntries = state.entries.filter(e => getMonthFromISO(e.dueDate) === m.id);
+        const mEntries = entriesForMonth(selectedYear, m.id);
         const t = calculateTotals(mEntries);
         return `
           <tr onclick="switchTab(${m.id})" class="hover:bg-slatebrand-50/70 transition-colors cursor-pointer border-b border-slate-100 last:border-b-0">
             <td class="px-4 py-2.5 text-sm font-semibold text-slatebrand-700 flex items-center gap-2">
-              <span>${m.full}/2027</span>
+              <span>${m.full}/${selectedYear}</span>
               <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
             </td>
             <td class="px-4 py-2.5 text-xs text-slate-500 text-center">${t.count}</td>
@@ -661,12 +732,12 @@
 
       return `
         <div class="space-y-6">
-          <!-- Cards de Resumo Anual 2027 -->
+          <!-- Cards de Resumo Anual -->
           <section>
             <div class="flex items-center justify-between mb-3">
               <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                 <i data-lucide="pie-chart" class="w-5 h-5 text-slatebrand-600"></i>
-                <span>Resumo Anual Consolidado (2027)</span>
+                <span>Resumo Anual Consolidado (${selectedYear})</span>
               </h2>
               <span class="text-xs font-medium text-slate-500">${annualTotals.count} lançamento(s) no ano</span>
             </div>
@@ -680,7 +751,7 @@
                   </span>
                 </div>
                 <p class="mt-2 text-2xl font-bold text-slate-900">${formatCurrency(annualTotals.total)}</p>
-                <p class="mt-1 text-xs text-slate-500">Soma de todas as contas de 2027</p>
+                <p class="mt-1 text-xs text-slate-500">Soma de todas as contas de ${selectedYear}</p>
               </div>
               <!-- Total Pago -->
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200 shadow-sm">
@@ -720,6 +791,7 @@
               <span class="font-semibold text-slatebrand-700">Fixas:</span> ${formatCurrency(annualTotals.fixedTotal)} (${annualTotals.countFixed})
               <span class="mx-1 text-slate-300">•</span>
               <span class="font-semibold text-violet-700">Variáveis:</span> ${formatCurrency(annualTotals.variableTotal)} (${annualTotals.countVariable})
+              ${allYearsTotals.count !== annualTotals.count ? `<span class="mx-1 text-slate-300">•</span> Todos os anos: <strong class="text-slate-700">${formatCurrency(allYearsTotals.total)}</strong> (${allYearsTotals.count} lançamento(s))` : ''}
             </p>
           </section>
 
@@ -727,7 +799,7 @@
             <div class="bg-slatebrand-50 border border-slatebrand-200 rounded-2xl p-4 flex items-start gap-3 text-slatebrand-800">
               <i data-lucide="sparkles" class="w-5 h-5 text-slatebrand-600 shrink-0 mt-0.5"></i>
               <div class="text-sm">
-                <p class="font-semibold">Comece seu planejamento de 2027!</p>
+                <p class="font-semibold">Comece seu planejamento!</p>
                 <p class="text-slatebrand-700 mt-0.5">Cadastre suas despesas fixas (aluguel, internet, energia, academia etc.) abaixo e clique em <strong>Salvar e Replicar nos Meses</strong> para preencher automaticamente os meses desejados.</p>
               </div>
             </div>
@@ -750,7 +822,7 @@
               </div>
               <div class="lg:col-span-3">
                 <label for="varDate" class="block text-xs font-semibold text-slate-700 mb-1">Data *</label>
-                <input type="date" id="varDate" required min="2027-01-01" max="2027-12-31" value="${defaultVariableDate()}"
+                <input type="date" id="varDate" required min="${MIN_YEAR}-01-01" max="${MAX_YEAR}-12-31" value="${defaultVariableDate()}"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
               </div>
               <div class="lg:col-span-2">
@@ -776,11 +848,11 @@
                   <i data-lucide="repeat" class="w-5 h-5 text-slatebrand-600"></i>
                   <span>Cadastrar Despesa Fixa</span>
                 </h2>
-                <p class="text-xs text-slate-500 mt-0.5">Dias 29, 30 e 31 são ajustados automaticamente em meses mais curtos (ex.: Fevereiro/2027 tem 28 dias).</p>
+                <p class="text-xs text-slate-500 mt-0.5">Pode durar vários anos: escolha o mês e o ano de início e quantos meses dura (24 = 2 anos, 36 = 3 anos, 60 = 5 anos). Dias 29, 30 e 31 são ajustados em meses mais curtos (ex.: fevereiro tem 28 dias, 29 em ano bissexto).</p>
               </div>
             </div>
             <form onsubmit="handleAddFixedExpense(event)" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
-              <div class="sm:col-span-2 lg:col-span-4">
+              <div class="sm:col-span-2 lg:col-span-3">
                 <label for="fxDesc" class="block text-xs font-semibold text-slate-700 mb-1">Descrição da conta *</label>
                 <input type="text" id="fxDesc" required placeholder="Ex.: Aluguel, Internet, Plano de Saúde"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
@@ -799,13 +871,28 @@
                 <label for="fxStartMonth" class="block text-xs font-semibold text-slate-700 mb-1">Mês inicial *</label>
                 <select id="fxStartMonth"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500">
-                  ${MONTHS.map(m => `<option value="${m.id}">${m.full}/2027</option>`).join('')}
+                  ${MONTHS.map(m => `<option value="${m.id}">${m.full}</option>`).join('')}
+                </select>
+              </div>
+              <div class="lg:col-span-1">
+                <label for="fxStartYear" class="block text-xs font-semibold text-slate-700 mb-1">Ano inicial *</label>
+                <select id="fxStartYear"
+                  class="w-full px-2 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500">
+                  ${YEARS.map(y => `<option value="${y}" ${y === selectedYear ? 'selected' : ''}>${y}</option>`).join('')}
                 </select>
               </div>
               <div class="lg:col-span-2">
-                <label for="fxMonthsCount" class="block text-xs font-semibold text-slate-700 mb-1">Qtd. meses (1-12) *</label>
-                <input type="number" id="fxMonthsCount" required min="1" max="12" value="12"
+                <label for="fxMonthsCount" class="block text-xs font-semibold text-slate-700 mb-1">Duração em meses *</label>
+                <input type="number" id="fxMonthsCount" required min="1" max="120" value="12" list="fxMonthsSuggestions"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+                <datalist id="fxMonthsSuggestions">
+                  <option value="12" label="1 ano"></option>
+                  <option value="24" label="2 anos"></option>
+                  <option value="36" label="3 anos"></option>
+                  <option value="48" label="4 anos"></option>
+                  <option value="60" label="5 anos"></option>
+                </datalist>
+                <p class="mt-1 text-[11px] text-slate-500">12 = 1 ano, 24 = 2 anos, 36 = 3 anos, 60 = 5 anos</p>
               </div>
               <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-end gap-2 pt-1">
                 <label class="inline-flex items-center gap-2 text-xs text-slate-600 mr-auto cursor-pointer select-none">
@@ -848,7 +935,7 @@
           <!-- Visão Geral Mês a Mês Clicável -->
           <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100">
-              <h3 class="text-base font-bold text-slate-800">Visão Geral Mês a Mês (2027)</h3>
+              <h3 class="text-base font-bold text-slate-800">Visão Geral Mês a Mês (${selectedYear})</h3>
               <p class="text-xs text-slate-500 mt-0.5">Clique em qualquer mês para abrir o detalhamento das contas.</p>
             </div>
             <div class="overflow-x-auto">
@@ -874,12 +961,11 @@
     }
 
     // =========================================================================
-    // VISÃO: ABA MENSAL (JAN/2027 A DEZ/2027)
+    // VISÃO: ABA MENSAL (JAN A DEZ DO ANO SELECIONADO)
     // =========================================================================
     function buildMonthView(monthIndex) {
       const m = MONTHS[monthIndex];
-      const monthEntriesAll = state.entries
-        .filter(e => getMonthFromISO(e.dueDate) === monthIndex)
+      const monthEntriesAll = entriesForMonth(selectedYear, monthIndex)
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.description.localeCompare(b.description));
 
       const totals = calculateTotals(monthEntriesAll);
@@ -896,9 +982,9 @@
         return true;
       });
 
-      const minDate = buildDateString(YEAR, monthIndex, 1);
-      const maxDate = buildDateString(YEAR, monthIndex, getDaysInMonth(YEAR, monthIndex));
-      const defaultDate = buildDateString(YEAR, monthIndex, 10);
+      const minDate = buildDateString(selectedYear, monthIndex, 1);
+      const maxDate = buildDateString(selectedYear, monthIndex, getDaysInMonth(selectedYear, monthIndex));
+      const defaultDate = buildDateString(selectedYear, monthIndex, 10);
 
       let tableRows = '';
       if (filteredEntries.length === 0) {
@@ -906,7 +992,7 @@
           <tr>
             <td colspan="5" class="px-4 py-10 text-center text-sm text-slate-500">
               ${monthEntriesAll.length === 0
-                ? `Nenhuma conta lançada em <strong>${m.full}/2027</strong>. Adicione uma conta acima ou replique suas despesas fixas na aba <strong>Geral</strong>.`
+                ? `Nenhuma conta lançada em <strong>${m.full}/${selectedYear}</strong>. Adicione uma conta acima ou replique suas despesas fixas na aba <strong>Geral</strong>.`
                 : 'Nenhuma conta encontrada com os filtros atuais.'}
             </td>
           </tr>
@@ -988,11 +1074,11 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
                 <i data-lucide="calendar" class="w-5 h-5 text-slatebrand-600"></i>
-                <span>${m.full} de 2027</span>
+                <span>${m.full} de ${selectedYear}</span>
               </h2>
               <div class="flex items-center gap-1.5 text-xs">
-                <button onclick="switchTab(${monthIndex > 0 ? monthIndex - 1 : 11})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer">← Anterior</button>
-                <button onclick="switchTab(${monthIndex < 11 ? monthIndex + 1 : 0})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer">Próximo →</button>
+                <button onclick="goToMonth(${monthIndex > 0 ? selectedYear : selectedYear - 1}, ${monthIndex > 0 ? monthIndex - 1 : 11})" ${monthIndex === 0 && selectedYear <= MIN_YEAR ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">← Anterior</button>
+                <button onclick="goToMonth(${monthIndex < 11 ? selectedYear : selectedYear + 1}, ${monthIndex < 11 ? monthIndex + 1 : 0})" ${monthIndex === 11 && selectedYear >= MAX_YEAR ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Próximo →</button>
               </div>
             </div>
 
@@ -1026,7 +1112,7 @@
             <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-4 h-4 text-slatebrand-600"></i>
-                <span>Adicionar despesa em ${m.full}/2027</span>
+                <span>Adicionar despesa em ${m.full}/${selectedYear}</span>
               </h3>
             </div>
             <form onsubmit="handleAddMonthEntry(event, ${monthIndex})" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
@@ -1157,7 +1243,8 @@
       const day = Math.min(31, Math.max(1, parseInt(document.getElementById('fxDay').value, 10) || 1));
       const amount = parseFloat(document.getElementById('fxAmount').value);
       const startMonth = parseInt(document.getElementById('fxStartMonth').value, 10);
-      const monthsCount = Math.min(12, Math.max(1, parseInt(document.getElementById('fxMonthsCount').value, 10) || 1));
+      const startYear = parseInt(document.getElementById('fxStartYear').value, 10) || selectedYear;
+      const monthsCount = Math.min(120, Math.max(1, parseInt(document.getElementById('fxMonthsCount').value, 10) || 1));
       const preventDup = document.getElementById('fxPreventDup').checked;
 
       if (!description || isNaN(amount) || amount <= 0) {
@@ -1171,6 +1258,7 @@
         day,
         amount,
         startMonth,
+        startYear,
         monthsCount
       };
 
@@ -1187,11 +1275,14 @@
       if (!fx) return 0;
 
       let createdCount = 0;
-      for (let i = 0; i < fx.monthsCount; i++) {
-        const targetMonth = fx.startMonth + i;
-        if (targetMonth > 11) break; // Limita ao ano de 2027
+      const startAbs = getFixedStartYear(fx) * 12 + (parseInt(fx.startMonth, 10) || 0);
+      const totalMonths = Math.min(120, Math.max(1, parseInt(fx.monthsCount, 10) || 1));
+      for (let i = 0; i < totalMonths; i++) {
+        const targetAbs = startAbs + i;
+        const targetYear = Math.floor(targetAbs / 12);
+        const targetMonth = targetAbs % 12;
 
-        const dueDate = buildDateString(YEAR, targetMonth, fx.day);
+        const dueDate = buildDateString(targetYear, targetMonth, fx.day);
 
         if (preventDup) {
           const exists = state.entries.some(entry =>
@@ -1263,7 +1354,7 @@
       saveState();
       renderTabs();
       renderContent();
-      showToast(`${kind === 'fixed' ? 'Despesa fixa' : 'Despesa variável'} "${description}" adicionada em ${MONTHS[monthIndex].full}/2027.`, 'success');
+      showToast(`${kind === 'fixed' ? 'Despesa fixa' : 'Despesa variável'} "${description}" adicionada em ${MONTHS[monthIndex].full}/${getYearFromISO(dueDate)}.`, 'success');
     }
 
     function changeEntryStatus(entryId, newStatus) {
@@ -1319,8 +1410,8 @@
         showToast('Preencha descrição, data e um valor válido.', 'warning');
         return;
       }
-      if (dueDate < '2027-01-01' || dueDate > '2027-12-31') {
-        showToast('Escolha uma data dentro de 2027.', 'warning');
+      if (dueDate < `${MIN_YEAR}-01-01` || dueDate > `${MAX_YEAR}-12-31`) {
+        showToast(`Escolha uma data entre ${MIN_YEAR} e ${MAX_YEAR}.`, 'warning');
         return;
       }
 
@@ -1334,9 +1425,12 @@
       });
 
       const monthIndex = getMonthFromISO(dueDate);
+      const dueYear = getYearFromISO(dueDate);
       saveState();
+      selectedYear = dueYear;
+      updateYearUI();
       switchTab(monthIndex);
-      showToast(`Despesa variável "${description}" adicionada em ${MONTHS[monthIndex].full}/2027.`, 'success');
+      showToast(`Despesa variável "${description}" adicionada em ${MONTHS[monthIndex].full}/${dueYear}.`, 'success');
     }
 
     // =========================================================================
@@ -1386,19 +1480,26 @@
                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Mês inicial</label>
               <select id="editFxStart" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
-                ${MONTHS.map(m => `<option value="${m.id}" ${m.id === fx.startMonth ? 'selected' : ''}>${m.full}/2027</option>`).join('')}
+                ${MONTHS.map(m => `<option value="${m.id}" ${m.id === fx.startMonth ? 'selected' : ''}>${m.full}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Qtd. meses (1-12)</label>
-              <input type="number" id="editFxCount" required min="1" max="12" value="${fx.monthsCount}"
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Ano inicial</label>
+              <select id="editFxStartYear" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
+                ${YEARS.map(y => `<option value="${y}" ${y === getFixedStartYear(fx) ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Duração (meses)</label>
+              <input type="number" id="editFxCount" required min="1" max="120" value="${fx.monthsCount}"
                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
             </div>
           </div>
+          <p class="text-[11px] text-slate-500">12 = 1 ano, 24 = 2 anos, 36 = 3 anos, 60 = 5 anos. Depois de salvar, use o botão Replicar na lista para gerar os meses novos.</p>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancelar</button>
             <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-xl bg-slatebrand-700 hover:bg-slatebrand-800 text-white cursor-pointer">Salvar alterações</button>
@@ -1416,7 +1517,8 @@
       fx.day = Math.min(31, Math.max(1, parseInt(document.getElementById('editFxDay').value, 10) || 1));
       fx.amount = parseFloat(document.getElementById('editFxAmount').value) || 0;
       fx.startMonth = parseInt(document.getElementById('editFxStart').value, 10);
-      fx.monthsCount = Math.min(12, Math.max(1, parseInt(document.getElementById('editFxCount').value, 10) || 1));
+      fx.startYear = parseInt(document.getElementById('editFxStartYear').value, 10) || 2027;
+      fx.monthsCount = Math.min(120, Math.max(1, parseInt(document.getElementById('editFxCount').value, 10) || 1));
 
       saveState();
       closeModal();
@@ -1444,7 +1546,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Data de vencimento</label>
-              <input type="date" id="editEntryDate" required min="2027-01-01" max="2027-12-31" value="${entry.dueDate}"
+              <input type="date" id="editEntryDate" required min="${MIN_YEAR}-01-01" max="${MAX_YEAR}-12-31" value="${entry.dueDate}"
                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
             </div>
             <div>
@@ -1491,6 +1593,12 @@
 
       saveState();
       closeModal();
+      const entryYear = getYearFromISO(entry.dueDate);
+      if (YEARS.includes(entryYear) && entryYear !== selectedYear) {
+        selectedYear = entryYear;
+        updateYearUI();
+        activeTab = getMonthFromISO(entry.dueDate);
+      }
       renderTabs();
       renderContent();
       showToast('Conta atualizada com sucesso!', 'success');
@@ -1504,7 +1612,7 @@
           </div>
           <div>
             <h3 class="text-lg font-bold text-slate-800">Limpar todos os dados?</h3>
-            <p class="text-sm text-slate-500 mt-1">Essa ação apagará todas as despesas fixas e todos os lançamentos mensais de 2027 salvos na sua conta.</p>
+            <p class="text-sm text-slate-500 mt-1">Essa ação apagará todas as despesas fixas e todos os lançamentos de todos os anos salvos na sua conta.</p>
           </div>
           <div class="flex justify-center gap-3 pt-2">
             <button onclick="closeModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancelar</button>
@@ -1530,7 +1638,7 @@
     function exportBackup() {
       try {
         const dataStr = JSON.stringify({
-          app: 'Gestão Financeira 2027',
+          app: 'Gestão Financeira',
           exportedAt: new Date().toISOString(),
           fixedExpenses: state.fixedExpenses,
           entries: state.entries
@@ -1539,7 +1647,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `gestao-financeira-2027-backup-${getTodayISO()}.json`;
+        a.download = `gestao-financeira-backup-${getTodayISO()}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -1561,10 +1669,9 @@
           if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.fixedExpenses)) {
             throw new Error('Formato inválido');
           }
-          state.fixedExpenses = parsed.fixedExpenses;
-          state.entries = parsed.entries
-            .filter(item => item && typeof item === 'object')
-            .map(item => ({ ...item, kind: getEntryKind(item) }));
+          const imported = sanitizeState(parsed);
+          state.fixedExpenses = imported.fixedExpenses;
+          state.entries = imported.entries;
           saveState();
           renderTabs();
           renderContent();
@@ -1732,7 +1839,9 @@
       saveEditEntryModal,
       confirmClearAllData,
       signInWithGoogle,
-      signOutUser
+      signOutUser,
+      setSelectedYear,
+      goToMonth
     });
 
     // =========================================================================
@@ -1743,6 +1852,7 @@
       const now = new Date();
       dateEl.textContent = `Data de referência para vencimentos: ${now.toLocaleDateString('pt-BR')}`;
     }
+    updateYearUI();
     if (window.lucide) lucide.createIcons();
 
     if (!isFirebaseConfigured) {
