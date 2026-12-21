@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão Financeira 2027</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            slatebrand: {
+              50: '#f4f7f9',
+              100: '#e8eef3',
+              200: '#cfdbe4',
+              300: '#a6bdce',
+              400: '#779ab3',
+              500: '#537b98',
+              600: '#40627c',
+              700: '#355065',
+              800: '#2e4455',
+              900: '#293a48',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Scrollbar sutil para a barra de abas mensais */
+    .tabs-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+    .tabs-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    .tabs-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    .tabs-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    /* Animação suave para modais e toasts */
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.97) translateY(4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeInScale 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TELA DE CARREGAMENTO -->
+  <div id="loadingScreen" class="flex-1 flex items-center justify-center p-6">
+    <div class="text-center space-y-3">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-slatebrand-900 flex items-center justify-center">
+        <i data-lucide="wallet" class="w-6 h-6 text-sky-200"></i>
+      </div>
+      <p class="text-sm font-medium text-slate-600">Carregando seu controle financeiro…</p>
+    </div>
+  </div>
+
+  <!-- TELA DE LOGIN -->
+  <div id="loginScreen" class="flex-1 hidden items-center justify-center p-6">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl p-8 text-center animate-fade-in">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-slatebrand-900 flex items-center justify-center shadow-inner">
+        <i data-lucide="wallet" class="w-8 h-8 text-sky-200"></i>
+      </div>
+      <h1 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">Gestão Financeira 2027</h1>
+      <p class="mt-2 text-sm leading-6 text-slate-500">Entre com sua conta Google para acessar suas contas de qualquer aparelho. Cada pessoa vê somente os próprios dados.</p>
+      <button onclick="signInWithGoogle()" id="loginButton"
+        class="mt-6 w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-800 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.57-5.17 3.57-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.92l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.96H1.29v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.29 14.27A7.2 7.2 0 0 1 4.91 12c0-.79.14-1.56.38-2.27V6.63H1.29a12 12 0 0 0 0 10.74l4-3.1z"/><path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44A11.98 11.98 0 0 0 12 0 12 12 0 0 0 1.29 6.63l4 3.1C6.23 6.88 8.88 4.77 12 4.77z"/></svg>
+        <span>Entrar com Google</span>
+      </button>
+      <p id="loginError" class="hidden mt-4 text-sm leading-6 text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3"></p>
+      <p class="mt-5 text-xs leading-5 text-slate-400">Seus dados ficam salvos na nuvem, separados por conta. O mesmo link pode ser usado por outra pessoa, sem misturar os lançamentos.</p>
+    </div>
+  </div>
+
+  <div id="appShell" class="hidden flex-col min-h-screen">
+
+  <!-- CABEÇALHO PRINCIPAL -->
+  <header class="bg-slatebrand-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slatebrand-700 border border-slatebrand-500/40 flex items-center justify-center shadow-inner">
+          <i data-lucide="wallet" class="w-5 h-5 text-sky-200"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Gestão Financeira 2027</h1>
+          <p class="text-xs text-slate-300">Controle anual de contas a pagar e despesas fixas</p>
+        </div>
+      </div>
+
+      <!-- Ações de Portabilidade e Persistência -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-2 pr-1" title="Conta conectada">
+          <img id="userPhoto" alt="" referrerpolicy="no-referrer" class="hidden w-8 h-8 rounded-full border border-slatebrand-500/50 object-cover" />
+          <span id="userName" class="text-xs font-medium text-slate-100 max-w-[150px] truncate"></span>
+        </div>
+        <button onclick="exportBackup()" title="Exportar backup em JSON"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-800 hover:bg-slatebrand-700 text-slate-100 border border-slatebrand-600/50 transition-colors cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Exportar (.json)</span>
+        </button>
+
+        <label title="Importar backup em JSON"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-800 hover:bg-slatebrand-700 text-slate-100 border border-slatebrand-600/50 transition-colors cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Importar (.json)</span>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" onchange="importBackup(event)" />
+        </label>
+
+        <button onclick="openConfirmClearModal()" title="Limpar todos os dados"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-900/50 hover:bg-rose-800/80 text-rose-100 border border-rose-500/40 transition-colors cursor-pointer">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Limpar Dados</span>
+        </button>
+
+        <button onclick="signOutUser()" title="Sair da conta"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-800 hover:bg-slatebrand-700 text-slate-100 border border-slatebrand-600/50 transition-colors cursor-pointer">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Sair</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BARRA DE NAVEGAÇÃO POR ABAS -->
+    <div class="bg-slatebrand-800 border-t border-slatebrand-700/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav id="tabsNav" class="flex items-center gap-1.5 overflow-x-auto tabs-scroll py-2" aria-label="Navegação mensal">
+          <!-- Abas renderizadas via JavaScript -->
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+    <!-- Conteúdo dinâmico: Aba Geral ou Aba Mensal -->
+    <div id="appContent" class="animate-fade-in"></div>
+  </main>
+
+  <!-- RODAPÉ DISCRETO -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Dados salvos automaticamente na nuvem, na sua conta (<strong>Firebase</strong>).</span>
+      <span id="currentDateInfo"></span>
+    </div>
+  </footer>
+
+  </div>
+
+  <!-- MODAL GENÉRICO (EDIÇÃO DE CONTA / DESPESA FIXA / CONFIRMAÇÕES) -->
+  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div id="modalBox" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-fade-in">
+      <!-- Conteúdo injetado via JS -->
+    </div>
+  </div>
+
+  <!-- CONTAINER DE NOTIFICAÇÕES (TOAST) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script type="module">
+    // =========================================================================
+    // CONFIGURAÇÃO DO FIREBASE — COLE AQUI OS VALORES DO SEU PROJETO
+    // Console Firebase > Configurações do projeto > Seus aplicativos > Web.
+    // Estes valores identificam o projeto; não são senha. A proteção dos dados
+    // vem do login com Google e das regras em firestore.rules.
+    // =========================================================================
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      onAuthStateChanged,
+      signOut
+    } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      onSnapshot,
+      setDoc,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: 'AIzaSyA2By-7P2ZAEi6uxYcg91E8Pit1PpiPsg4',
+      authDomain: 'gestao-financeira-158c2.firebaseapp.com',
+      projectId: 'gestao-financeira-158c2',
+      storageBucket: 'gestao-financeira-158c2.firebasestorage.app',
+      messagingSenderId: '193501985680',
+      appId: '1:193501985680:web:234b4da2f4302313a7d115',
+      measurementId: 'G-YRXK97TFK3'
+    };
+
+    const isFirebaseConfigured = !Object.values(firebaseConfig).some((value) => String(value).startsWith('COLE_AQUI'));
+    const firebaseApp = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
+    const auth = firebaseApp ? getAuth(firebaseApp) : null;
+    const db = firebaseApp ? getFirestore(firebaseApp) : null;
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+    // =========================================================================
+    // CONSTANTES E ESTADO GLOBAL
+    // =========================================================================
+    const YEAR = 2027;
+    const MONTHS = [
+      { id: 0, short: 'Jan', full: 'Janeiro' },
+      { id: 1, short: 'Fev', full: 'Fevereiro' },
+      { id: 2, short: 'Mar', full: 'Março' },
+      { id: 3, short: 'Abr', full: 'Abril' },
+      { id: 4, short: 'Mai', full: 'Maio' },
+      { id: 5, short: 'Jun', full: 'Junho' },
+      { id: 6, short: 'Jul', full: 'Julho' },
+      { id: 7, short: 'Ago', full: 'Agosto' },
+      { id: 8, short: 'Set', full: 'Setembro' },
+      { id: 9, short: 'Out', full: 'Outubro' },
+      { id: 10, short: 'Nov', full: 'Novembro' },
+      { id: 11, short: 'Dez', full: 'Dezembro' },
+    ];
+
+    // Estado da aplicação
+    let state = {
+      fixedExpenses: [], // { id, description, day, amount, startMonth, monthsCount }
+      entries: []        // { id, fixedId (opcional), description, dueDate (YYYY-MM-DD), amount, status ('paid' | 'open' | 'overdue') }
+    };
+
+    // Aba ativa: 'geral' ou índice do mês (0 a 11)
+    let activeTab = 'geral';
+
+    // Filtros da aba mensal
+    let monthFilter = {
+      search: '',
+      status: 'all' // 'all' | 'paid' | 'open' | 'overdue'
+    };
+
+    // =========================================================================
+    // UTILITÁRIOS DE DATA, MOEDA E SEGURANÇA
+    // =========================================================================
+    function generateId() {
+      return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 8);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatCurrency(value) {
+      const num = Number(value) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function getDaysInMonth(year, monthIndex) {
+      // monthIndex: 0 (Jan) a 11 (Dez)
+      return new Date(year, monthIndex + 1, 0).getDate();
+    }
+
+    function buildDateString(year, monthIndex, day) {
+      const maxDay = getDaysInMonth(year, monthIndex);
+      const clampedDay = Math.min(Math.max(1, Number(day) || 1), maxDay);
+      const mm = String(monthIndex + 1).padStart(2, '0');
+      const dd = String(clampedDay).padStart(2, '0');
+      return `${year}-${mm}-${dd}`;
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Regra inteligente de status:
+    // Se não estiver paga e a data de vencimento for anterior à data atual, é considerada 'overdue' (vencida)
+    function getEffectiveStatus(entry) {
+      if (entry.status === 'paid') return 'paid';
+      if (entry.status === 'overdue') return 'overdue';
+      const today = getTodayISO();
+      if (entry.dueDate && entry.dueDate < today) {
+        return 'overdue';
+      }
+      return 'open';
+    }
+
+    function getMonthFromISO(isoDate) {
+      if (!isoDate) return -1;
+      const parts = isoDate.split('-');
+      if (parts.length < 2) return -1;
+      return parseInt(parts[1], 10) - 1;
+    }
+
+    // =========================================================================
+    // PERSISTÊNCIA (Firestore, documento users/{uid})
+    // =========================================================================
+    let currentUser = null;
+    let unsubscribeUserDoc = null;
+    let saveTimer = null;
+    let applyingRemoteState = false;
+    let lastRemoteJson = '';
+
+    function sanitizeState(data) {
+      return {
+        fixedExpenses: Array.isArray(data?.fixedExpenses) ? data.fixedExpenses : [],
+        entries: Array.isArray(data?.entries) ? data.entries : []
+      };
+    }
+
+    function saveState() {
+      if (!currentUser || applyingRemoteState) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          const payload = sanitizeState(state);
+          lastRemoteJson = JSON.stringify(payload);
+          await setDoc(doc(db, 'users', currentUser.uid), {
+            ...payload,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        } catch (err) {
+          console.error('Erro ao salvar no Firestore:', err);
+          showToast(friendlyFirebaseError(err, 'Não foi possível salvar seus dados na nuvem.'), 'error');
+        }
+      }, 450);
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        error: 'bg-rose-700 text-white border-rose-600',
+        info: 'bg-slatebrand-800 text-white border-slatebrand-700',
+        warning: 'bg-amber-600 text-white border-amber-500'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info',
+        warning: 'alert-triangle'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      if (window.lucide) lucide.createIcons({ nodes: [toast] });
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3400);
+    }
+
+    // =========================================================================
+    // CÁLCULO DE TOTAIS
+    // =========================================================================
+    function calculateTotals(entriesList) {
+      let total = 0;
+      let paid = 0;
+      let open = 0;
+      let overdue = 0;
+      let countPaid = 0;
+      let countOpen = 0;
+      let countOverdue = 0;
+
+      for (const e of entriesList) {
+        const val = Number(e.amount) || 0;
+        const st = getEffectiveStatus(e);
+        total += val;
+        if (st === 'paid') {
+          paid += val;
+          countPaid++;
+        } else if (st === 'overdue') {
+          overdue += val;
+          countOverdue++;
+        } else {
+          open += val;
+          countOpen++;
+        }
+      }
+      return { total, paid, open, overdue, count: entriesList.length, countPaid, countOpen, countOverdue };
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO E RENDERIZAÇÃO PRINCIPAL
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      monthFilter.search = '';
+      monthFilter.status = 'all';
+      renderTabs();
+      renderContent();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderTabs() {
+      const nav = document.getElementById('tabsNav');
+      const isGeral = activeTab === 'geral';
+
+      let html = `
+        <button onclick="switchTab('geral')"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
+            isGeral
+              ? 'bg-white text-slatebrand-900 shadow-sm'
+              : 'text-slate-200 hover:bg-slatebrand-700/70 hover:text-white'
+          }">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Geral</span>
+        </button>
+        <div class="w-px h-5 bg-slatebrand-600/60 mx-1 shrink-0"></div>
+      `;
+
+      for (const m of MONTHS) {
+        const active = activeTab === m.id;
+        const monthEntries = state.entries.filter(e => getMonthFromISO(e.dueDate) === m.id);
+        const hasOverdue = monthEntries.some(e => getEffectiveStatus(e) === 'overdue');
+
+        html += `
+          <button onclick="switchTab(${m.id})"
+            class="relative inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
+              active
+                ? 'bg-white text-slatebrand-900 font-semibold shadow-sm'
+                : 'text-slate-200 hover:bg-slatebrand-700/70 hover:text-white'
+            }">
+            <span>${m.short}</span>
+            ${hasOverdue ? `<span class="w-2 h-2 rounded-full bg-rose-500 ring-2 ${active ? 'ring-white' : 'ring-slatebrand-800'}" title="Possui contas vencidas"></span>` : ''}
+          </button>
+        `;
+      }
+
+      nav.innerHTML = html;
+      if (window.lucide) lucide.createIcons({ nodes: [nav] });
+    }
+
+    function renderContent() {
+      const container = document.getElementById('appContent');
+      if (activeTab === 'geral') {
+        container.innerHTML = buildGeralView();
+      } else {
+        container.innerHTML = buildMonthView(activeTab);
+      }
+      if (window.lucide) lucide.createIcons({ nodes: [container] });
+    }
+
+    // =========================================================================
+    // VISÃO: ABA GERAL (DESPESAS FIXAS & RESUMO ANUAL)
+    // =========================================================================
+    function buildGeralView() {
+      const annualTotals = calculateTotals(state.entries);
+      const isEmpty = state.fixedExpenses.length === 0 && state.entries.length === 0;
+
+      // Linhas da tabela de despesas fixas
+      let fixedRows = '';
+      if (state.fixedExpenses.length === 0) {
+        fixedRows = `
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">
+              Nenhuma despesa fixa cadastrada ainda. Use o formulário acima para cadastrar e replicar automaticamente nos meses de 2027.
+            </td>
+          </tr>
+        `;
+      } else {
+        fixedRows = state.fixedExpenses.map(fx => {
+          const startLabel = MONTHS[fx.startMonth]?.full || 'Janeiro';
+          const endIdx = Math.min(11, fx.startMonth + fx.monthsCount - 1);
+          const endLabel = MONTHS[endIdx]?.short || 'Dez';
+          return `
+            <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100 last:border-b-0">
+              <td class="px-4 py-3 text-sm font-medium text-slate-800">${escapeHtml(fx.description)}</td>
+              <td class="px-4 py-3 text-sm text-slate-600 text-center">Dia ${String(fx.day).padStart(2, '0')}</td>
+              <td class="px-4 py-3 text-sm font-semibold text-slate-800 text-right">${formatCurrency(fx.amount)}</td>
+              <td class="px-4 py-3 text-xs text-slate-600 text-center">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-slatebrand-50 text-slatebrand-700 font-medium border border-slatebrand-200/70">
+                  ${startLabel} → ${endLabel} (${fx.monthsCount} ${fx.monthsCount === 1 ? 'mês' : 'meses'})
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button onclick="replicateFixedExpense('${fx.id}', true)" title="Replicar nos meses evitando duplicatas"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-600 hover:bg-slatebrand-700 text-white transition-colors cursor-pointer">
+                    <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Replicar</span>
+                  </button>
+                  <button onclick="openEditFixedModal('${fx.id}')" title="Editar despesa fixa"
+                    class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 transition-colors cursor-pointer">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="deleteFixedExpense('${fx.id}')" title="Excluir despesa fixa"
+                    class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Linhas do Resumo Anual Mês a Mês
+      const monthSummaryRows = MONTHS.map(m => {
+        const mEntries = state.entries.filter(e => getMonthFromISO(e.dueDate) === m.id);
+        const t = calculateTotals(mEntries);
+        return `
+          <tr onclick="switchTab(${m.id})" class="hover:bg-slatebrand-50/70 transition-colors cursor-pointer border-b border-slate-100 last:border-b-0">
+            <td class="px-4 py-2.5 text-sm font-semibold text-slatebrand-700 flex items-center gap-2">
+              <span>${m.full}/2027</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+            </td>
+            <td class="px-4 py-2.5 text-xs text-slate-500 text-center">${t.count}</td>
+            <td class="px-4 py-2.5 text-sm font-medium text-slate-800 text-right">${formatCurrency(t.total)}</td>
+            <td class="px-4 py-2.5 text-sm font-medium text-emerald-700 text-right">${formatCurrency(t.paid)}</td>
+            <td class="px-4 py-2.5 text-sm font-medium text-sky-700 text-right">${formatCurrency(t.open)}</td>
+            <td class="px-4 py-2.5 text-sm font-medium ${t.overdue > 0 ? 'text-rose-700 font-bold' : 'text-slate-400'} text-right">${formatCurrency(t.overdue)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-6">
+          <!-- Cards de Resumo Anual 2027 -->
+          <section>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="pie-chart" class="w-5 h-5 text-slatebrand-600"></i>
+                <span>Resumo Anual Consolidado (2027)</span>
+              </h2>
+              <span class="text-xs font-medium text-slate-500">${annualTotals.count} lançamento(s) no ano</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- Total Previsto -->
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Previsto</span>
+                  <span class="w-8 h-8 rounded-lg bg-slatebrand-50 flex items-center justify-center text-slatebrand-600">
+                    <i data-lucide="calendar-range" class="w-4 h-4"></i>
+                  </span>
+                </div>
+                <p class="mt-2 text-2xl font-bold text-slate-900">${formatCurrency(annualTotals.total)}</p>
+                <p class="mt-1 text-xs text-slate-500">Soma de todas as contas de 2027</p>
+              </div>
+              <!-- Total Pago -->
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Total Pago</span>
+                  <span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  </span>
+                </div>
+                <p class="mt-2 text-2xl font-bold text-emerald-700">${formatCurrency(annualTotals.paid)}</p>
+                <p class="mt-1 text-xs text-emerald-600/80">${annualTotals.countPaid} conta(s) quitada(s)</p>
+              </div>
+              <!-- Total Em Aberto -->
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sky-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-sky-700">Total Em Aberto</span>
+                  <span class="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                  </span>
+                </div>
+                <p class="mt-2 text-2xl font-bold text-sky-700">${formatCurrency(annualTotals.open)}</p>
+                <p class="mt-1 text-xs text-sky-600/80">${annualTotals.countOpen} conta(s) a vencer</p>
+              </div>
+              <!-- Total Vencido -->
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-rose-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-rose-700">Total Vencido</span>
+                  <span class="w-8 h-8 rounded-lg bg-rose-50 flex items-center justify-center text-rose-600">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  </span>
+                </div>
+                <p class="mt-2 text-2xl font-bold text-rose-700">${formatCurrency(annualTotals.overdue)}</p>
+                <p class="mt-1 text-xs text-rose-600/80">${annualTotals.countOverdue} conta(s) em atraso</p>
+              </div>
+            </div>
+          </section>
+
+          ${isEmpty ? `
+            <div class="bg-slatebrand-50 border border-slatebrand-200 rounded-2xl p-4 flex items-start gap-3 text-slatebrand-800">
+              <i data-lucide="sparkles" class="w-5 h-5 text-slatebrand-600 shrink-0 mt-0.5"></i>
+              <div class="text-sm">
+                <p class="font-semibold">Comece seu planejamento de 2027!</p>
+                <p class="text-slatebrand-700 mt-0.5">Cadastre suas despesas fixas (aluguel, internet, energia, academia etc.) abaixo e clique em <strong>Salvar e Replicar nos Meses</strong> para preencher automaticamente os meses desejados.</p>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Formulário de Despesas Fixas -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                  <i data-lucide="repeat" class="w-5 h-5 text-slatebrand-600"></i>
+                  <span>Cadastrar Despesa Fixa</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">Dias 29, 30 e 31 são ajustados automaticamente em meses mais curtos (ex.: Fevereiro/2027 tem 28 dias).</p>
+              </div>
+            </div>
+            <form onsubmit="handleAddFixedExpense(event)" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+              <div class="sm:col-span-2 lg:col-span-4">
+                <label for="fxDesc" class="block text-xs font-semibold text-slate-700 mb-1">Descrição da conta *</label>
+                <input type="text" id="fxDesc" required placeholder="Ex.: Aluguel, Internet, Plano de Saúde"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label for="fxDay" class="block text-xs font-semibold text-slate-700 mb-1">Dia venc. (1-31) *</label>
+                <input type="number" id="fxDay" required min="1" max="31" value="10"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label for="fxAmount" class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$) *</label>
+                <input type="number" id="fxAmount" required min="0.01" step="0.01" placeholder="0,00"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label for="fxStartMonth" class="block text-xs font-semibold text-slate-700 mb-1">Mês inicial *</label>
+                <select id="fxStartMonth"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500">
+                  ${MONTHS.map(m => `<option value="${m.id}">${m.full}/2027</option>`).join('')}
+                </select>
+              </div>
+              <div class="lg:col-span-2">
+                <label for="fxMonthsCount" class="block text-xs font-semibold text-slate-700 mb-1">Qtd. meses (1-12) *</label>
+                <input type="number" id="fxMonthsCount" required min="1" max="12" value="12"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-end gap-2 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs text-slate-600 mr-auto cursor-pointer select-none">
+                  <input type="checkbox" id="fxPreventDup" checked class="w-4 h-4 rounded border-slate-300 text-slatebrand-600 focus:ring-slatebrand-500" />
+                  <span>Evitar duplicatas nos meses ao replicar</span>
+                </label>
+                <button type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-slatebrand-700 hover:bg-slatebrand-800 text-white shadow-sm transition-colors cursor-pointer">
+                  <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                  <span>Replicar automaticamente nos meses</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Lista de Despesas Fixas Cadastradas -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-800">Despesas Fixas Cadastradas</h3>
+              <span class="text-xs font-medium text-slate-500">${state.fixedExpenses.length} fixa(s)</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                    <th class="px-4 py-3">Descrição</th>
+                    <th class="px-4 py-3 text-center">Vencimento</th>
+                    <th class="px-4 py-3 text-right">Valor</th>
+                    <th class="px-4 py-3 text-center">Período de Replicação</th>
+                    <th class="px-4 py-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${fixedRows}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Visão Geral Mês a Mês Clicável -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+              <h3 class="text-base font-bold text-slate-800">Visão Geral Mês a Mês (2027)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Clique em qualquer mês para abrir o detalhamento das contas.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                    <th class="px-4 py-3">Mês</th>
+                    <th class="px-4 py-3 text-center">Contas</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3 text-right text-emerald-700">Pago</th>
+                    <th class="px-4 py-3 text-right text-sky-700">Em Aberto</th>
+                    <th class="px-4 py-3 text-right text-rose-700">Vencido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${monthSummaryRows}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VISÃO: ABA MENSAL (JAN/2027 A DEZ/2027)
+    // =========================================================================
+    function buildMonthView(monthIndex) {
+      const m = MONTHS[monthIndex];
+      const monthEntriesAll = state.entries
+        .filter(e => getMonthFromISO(e.dueDate) === monthIndex)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.description.localeCompare(b.description));
+
+      const totals = calculateTotals(monthEntriesAll);
+
+      // Aplicar filtros
+      const filteredEntries = monthEntriesAll.filter(e => {
+        const effStatus = getEffectiveStatus(e);
+        if (monthFilter.status !== 'all' && effStatus !== monthFilter.status) return false;
+        if (monthFilter.search.trim()) {
+          const q = monthFilter.search.trim().toLowerCase();
+          if (!e.description.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      const minDate = buildDateString(YEAR, monthIndex, 1);
+      const maxDate = buildDateString(YEAR, monthIndex, getDaysInMonth(YEAR, monthIndex));
+      const defaultDate = buildDateString(YEAR, monthIndex, 10);
+
+      let tableRows = '';
+      if (filteredEntries.length === 0) {
+        tableRows = `
+          <tr>
+            <td colspan="5" class="px-4 py-10 text-center text-sm text-slate-500">
+              ${monthEntriesAll.length === 0
+                ? `Nenhuma conta lançada em <strong>${m.full}/2027</strong>. Adicione uma conta acima ou replique suas despesas fixas na aba <strong>Geral</strong>.`
+                : 'Nenhuma conta encontrada com os filtros atuais.'}
+            </td>
+          </tr>
+        `;
+      } else {
+        tableRows = filteredEntries.map(entry => {
+          const st = getEffectiveStatus(entry);
+          // Destaque visual obrigatório
+          let rowClasses = 'border-b border-slate-100 last:border-b-0 transition-colors ';
+          let selectClasses = 'text-xs font-semibold rounded-full px-2.5 py-1 border focus:outline-none focus:ring-2 cursor-pointer ';
+
+          if (st === 'paid') {
+            rowClasses += 'bg-emerald-50/70 hover:bg-emerald-50';
+            selectClasses += 'bg-emerald-100 text-emerald-800 border-emerald-300 focus:ring-emerald-400';
+          } else if (st === 'overdue') {
+            rowClasses += 'bg-rose-50/80 hover:bg-rose-50';
+            selectClasses += 'bg-rose-100 text-rose-800 border-rose-300 focus:ring-rose-400';
+          } else {
+            rowClasses += 'bg-white hover:bg-sky-50/40';
+            selectClasses += 'bg-sky-100 text-sky-800 border-sky-300 focus:ring-sky-400';
+          }
+
+          return `
+            <tr class="${rowClasses}">
+              <td class="px-4 py-3 text-sm font-medium ${st === 'paid' ? 'text-emerald-950' : st === 'overdue' ? 'text-rose-950' : 'text-slate-800'}">
+                <div class="flex items-center gap-2">
+                  <span>${escapeHtml(entry.description)}</span>
+                  ${entry.fixedId ? `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slatebrand-100 text-slatebrand-700" title="Originada de Despesa Fixa">Fixa</span>` : ''}
+                </div>
+              </td>
+              <td class="px-4 py-3 text-sm text-center whitespace-nowrap ${st === 'overdue' ? 'text-rose-700 font-semibold' : 'text-slate-600'}">
+                ${formatDateBR(entry.dueDate)}
+              </td>
+              <td class="px-4 py-3 text-sm font-semibold text-right whitespace-nowrap ${st === 'paid' ? 'text-emerald-800' : st === 'overdue' ? 'text-rose-800' : 'text-slate-800'}">
+                ${formatCurrency(entry.amount)}
+              </td>
+              <td class="px-4 py-3 text-center">
+                <select onchange="changeEntryStatus('${entry.id}', this.value)" class="${selectClasses}" aria-label="Status da conta">
+                  <option value="open" ${st === 'open' ? 'selected' : ''}>Em aberto</option>
+                  <option value="paid" ${st === 'paid' ? 'selected' : ''}>Pago</option>
+                  <option value="overdue" ${st === 'overdue' ? 'selected' : ''}>Vencido</option>
+                </select>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  ${st !== 'paid'
+                    ? `<button onclick="changeEntryStatus('${entry.id}', 'paid')" title="Marcar como Pago"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Pagar</span>
+                      </button>`
+                    : `<button onclick="changeEntryStatus('${entry.id}', 'open')" title="Reabrir conta"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Reabrir</span>
+                      </button>`
+                  }
+                  <button onclick="openEditEntryModal('${entry.id}')" title="Editar conta"
+                    class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 transition-colors cursor-pointer">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="deleteEntry('${entry.id}')" title="Excluir conta"
+                    class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      return `
+        <div class="space-y-6">
+          <!-- Título e Cards de Resumo do Mês -->
+          <section>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="calendar" class="w-5 h-5 text-slatebrand-600"></i>
+                <span>${m.full} de 2027</span>
+              </h2>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button onclick="switchTab(${monthIndex > 0 ? monthIndex - 1 : 11})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer">← Anterior</button>
+                <button onclick="switchTab(${monthIndex < 11 ? monthIndex + 1 : 0})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer">Próximo →</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total do Mês</span>
+                <p class="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900">${formatCurrency(totals.total)}</p>
+                <span class="text-xs text-slate-500">${totals.count} conta(s)</span>
+              </div>
+              <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Pago</span>
+                <p class="mt-1.5 text-xl sm:text-2xl font-bold text-emerald-700">${formatCurrency(totals.paid)}</p>
+                <span class="text-xs text-emerald-600/80">${totals.countPaid} conta(s)</span>
+              </div>
+              <div class="bg-white rounded-2xl p-4 border border-sky-200 shadow-sm">
+                <span class="text-xs font-semibold uppercase tracking-wider text-sky-700">Em Aberto</span>
+                <p class="mt-1.5 text-xl sm:text-2xl font-bold text-sky-700">${formatCurrency(totals.open)}</p>
+                <span class="text-xs text-sky-600/80">${totals.countOpen} conta(s)</span>
+              </div>
+              <div class="bg-white rounded-2xl p-4 border border-rose-200 shadow-sm">
+                <span class="text-xs font-semibold uppercase tracking-wider text-rose-700">Vencido</span>
+                <p class="mt-1.5 text-xl sm:text-2xl font-bold text-rose-700">${formatCurrency(totals.overdue)}</p>
+                <span class="text-xs text-rose-600/80">${totals.countOverdue} conta(s)</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Formulário Rápido para Conta Avulsa -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-slatebrand-600"></i>
+                <span>Adicionar conta avulsa em ${m.full}/2027</span>
+              </h3>
+            </div>
+            <form onsubmit="handleAddMonthEntry(event, ${monthIndex})" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+              <div class="sm:col-span-2 lg:col-span-4">
+                <label for="entryDesc" class="block text-xs font-semibold text-slate-700 mb-1">Descritivo da conta *</label>
+                <input type="text" id="entryDesc" required placeholder="Ex.: Cartão de crédito, Manutenção"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-3">
+                <label for="entryDate" class="block text-xs font-semibold text-slate-700 mb-1">Data de vencimento *</label>
+                <input type="date" id="entryDate" required min="${minDate}" max="${maxDate}" value="${defaultDate}"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label for="entryAmount" class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$) *</label>
+                <input type="number" id="entryAmount" required min="0.01" step="0.01" placeholder="0,00"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label for="entryStatus" class="block text-xs font-semibold text-slate-700 mb-1">Status inicial</label>
+                <select id="entryStatus"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
+                  <option value="open">Em aberto</option>
+                  <option value="paid">Pago</option>
+                  <option value="overdue">Vencido</option>
+                </select>
+              </div>
+              <div class="lg:col-span-1">
+                <button type="submit"
+                  class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-slatebrand-700 hover:bg-slatebrand-800 text-white shadow-sm transition-colors cursor-pointer">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span class="lg:hidden">Adicionar Conta</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Filtros e Tabela de Contas do Mês -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <!-- Busca -->
+              <div class="relative flex-1 max-w-sm">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" placeholder="Buscar por descritivo..." value="${escapeHtml(monthFilter.search)}"
+                  oninput="updateMonthSearch(this.value)"
+                  class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+              </div>
+
+              <!-- Filtro rápido por status -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slatebrand-50 text-slatebrand-700 border border-slatebrand-200/80 text-[11px] font-semibold mr-1" title="As contas são sempre exibidas da data mais próxima para o final do mês">
+                  <i data-lucide="arrow-up-narrow-wide" class="w-3.5 h-3.5"></i>
+                  <span>Ordenado por vencimento</span>
+                </span>
+                ${[
+                  { id: 'all', label: 'Todos' },
+                  { id: 'open', label: 'Em aberto' },
+                  { id: 'paid', label: 'Pago' },
+                  { id: 'overdue', label: 'Vencido' }
+                ].map(btn => `
+                  <button onclick="updateMonthStatusFilter('${btn.id}')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      monthFilter.status === btn.id
+                        ? 'bg-slatebrand-700 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }">
+                    ${btn.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                    <th class="px-4 py-3">Descritivo da conta a pagar</th>
+                    <th class="px-4 py-3 text-center">
+                      <span class="inline-flex items-center justify-center gap-1 text-slatebrand-700">
+                        <span>Vencimento</span>
+                        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                      </span>
+                    </th>
+                    <th class="px-4 py-3 text-right">Valor</th>
+                    <th class="px-4 py-3 text-center">Status</th>
+                    <th class="px-4 py-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${tableRows}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // AÇÕES: DESPESAS FIXAS E REPLICAÇÃO AUTOMÁTICA
+    // =========================================================================
+    function handleAddFixedExpense(e) {
+      e.preventDefault();
+      const description = document.getElementById('fxDesc').value.trim();
+      const day = Math.min(31, Math.max(1, parseInt(document.getElementById('fxDay').value, 10) || 1));
+      const amount = parseFloat(document.getElementById('fxAmount').value);
+      const startMonth = parseInt(document.getElementById('fxStartMonth').value, 10);
+      const monthsCount = Math.min(12, Math.max(1, parseInt(document.getElementById('fxMonthsCount').value, 10) || 1));
+      const preventDup = document.getElementById('fxPreventDup').checked;
+
+      if (!description || isNaN(amount) || amount <= 0) {
+        showToast('Preencha descrição e um valor válido.', 'warning');
+        return;
+      }
+
+      const newFixed = {
+        id: generateId(),
+        description,
+        day,
+        amount,
+        startMonth,
+        monthsCount
+      };
+
+      state.fixedExpenses.push(newFixed);
+      const created = replicateFixedExpense(newFixed.id, preventDup, true);
+      saveState();
+      renderTabs();
+      renderContent();
+      showToast(`Despesa fixa salva e replicada em ${created} mês(es)!`, 'success');
+    }
+
+    function replicateFixedExpense(fixedId, preventDup = true, silent = false) {
+      const fx = state.fixedExpenses.find(f => f.id === fixedId);
+      if (!fx) return 0;
+
+      let createdCount = 0;
+      for (let i = 0; i < fx.monthsCount; i++) {
+        const targetMonth = fx.startMonth + i;
+        if (targetMonth > 11) break; // Limita ao ano de 2027
+
+        const dueDate = buildDateString(YEAR, targetMonth, fx.day);
+
+        if (preventDup) {
+          const exists = state.entries.some(entry =>
+            entry.dueDate === dueDate &&
+            entry.description.trim().toLowerCase() === fx.description.trim().toLowerCase()
+          );
+          if (exists) continue;
+        }
+
+        state.entries.push({
+          id: generateId(),
+          fixedId: fx.id,
+          description: fx.description,
+          dueDate,
+          amount: fx.amount,
+          status: 'open'
+        });
+        createdCount++;
+      }
+
+      if (!silent) {
+        saveState();
+        renderTabs();
+        renderContent();
+        if (createdCount > 0) {
+          showToast(`"${fx.description}" replicada em ${createdCount} mês(es).`, 'success');
+        } else {
+          showToast(`Todos os meses de "${fx.description}" já possuíam esse lançamento.`, 'info');
+        }
+      }
+      return createdCount;
+    }
+
+    function deleteFixedExpense(fixedId) {
+      const fx = state.fixedExpenses.find(f => f.id === fixedId);
+      if (!fx) return;
+      state.fixedExpenses = state.fixedExpenses.filter(f => f.id !== fixedId);
+      saveState();
+      renderContent();
+      showToast(`Despesa fixa "${fx.description}" removida da lista (lançamentos mensais mantidos).`, 'info');
+    }
+
+    // =========================================================================
+    // AÇÕES: LANÇAMENTOS MENSAIS
+    // =========================================================================
+    function handleAddMonthEntry(e, monthIndex) {
+      e.preventDefault();
+      const description = document.getElementById('entryDesc').value.trim();
+      const dueDate = document.getElementById('entryDate').value;
+      const amount = parseFloat(document.getElementById('entryAmount').value);
+      const status = document.getElementById('entryStatus').value;
+
+      if (!description || !dueDate || isNaN(amount) || amount <= 0) {
+        showToast('Preencha todos os campos obrigatórios corretamente.', 'warning');
+        return;
+      }
+
+      state.entries.push({
+        id: generateId(),
+        description,
+        dueDate,
+        amount,
+        status
+      });
+
+      saveState();
+      renderTabs();
+      renderContent();
+      showToast(`Conta "${description}" adicionada em ${MONTHS[monthIndex].full}/2027.`, 'success');
+    }
+
+    function changeEntryStatus(entryId, newStatus) {
+      const entry = state.entries.find(e => e.id === entryId);
+      if (!entry) return;
+      entry.status = newStatus;
+      saveState();
+      renderTabs();
+      renderContent();
+    }
+
+    function deleteEntry(entryId) {
+      const entry = state.entries.find(e => e.id === entryId);
+      if (!entry) return;
+      state.entries = state.entries.filter(e => e.id !== entryId);
+      saveState();
+      renderTabs();
+      renderContent();
+      showToast(`Conta "${entry.description}" excluída.`, 'info');
+    }
+
+    function updateMonthSearch(val) {
+      monthFilter.search = val;
+      const activeEl = document.activeElement;
+      const selStart = activeEl ? activeEl.selectionStart : val.length;
+      renderContent();
+      // Mantém o foco no campo de busca após re-render
+      const searchInput = document.querySelector('input[placeholder="Buscar por descritivo..."]');
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.setSelectionRange(selStart, selStart);
+      }
+    }
+
+    function updateMonthStatusFilter(status) {
+      monthFilter.status = status;
+      renderContent();
+    }
+
+    // =========================================================================
+    // MODAIS (EDIÇÃO E CONFIRMAÇÃO)
+    // =========================================================================
+    function openModal(htmlContent) {
+      const overlay = document.getElementById('modalOverlay');
+      const box = document.getElementById('modalBox');
+      box.innerHTML = htmlContent;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (window.lucide) lucide.createIcons({ nodes: [box] });
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modalOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function openEditFixedModal(fixedId) {
+      const fx = state.fixedExpenses.find(f => f.id === fixedId);
+      if (!fx) return;
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800">Editar Despesa Fixa</h3>
+          <button onclick="closeModal()" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <form onsubmit="saveEditFixedModal(event, '${fx.id}')" class="p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição</label>
+            <input type="text" id="editFxDesc" required value="${escapeHtml(fx.description)}"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Dia venc. (1-31)</label>
+              <input type="number" id="editFxDay" required min="1" max="31" value="${fx.day}"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$)</label>
+              <input type="number" id="editFxAmount" required min="0.01" step="0.01" value="${fx.amount}"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Mês inicial</label>
+              <select id="editFxStart" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
+                ${MONTHS.map(m => `<option value="${m.id}" ${m.id === fx.startMonth ? 'selected' : ''}>${m.full}/2027</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Qtd. meses (1-12)</label>
+              <input type="number" id="editFxCount" required min="1" max="12" value="${fx.monthsCount}"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-xl bg-slatebrand-700 hover:bg-slatebrand-800 text-white cursor-pointer">Salvar alterações</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveEditFixedModal(e, fixedId) {
+      e.preventDefault();
+      const fx = state.fixedExpenses.find(f => f.id === fixedId);
+      if (!fx) return;
+
+      fx.description = document.getElementById('editFxDesc').value.trim();
+      fx.day = Math.min(31, Math.max(1, parseInt(document.getElementById('editFxDay').value, 10) || 1));
+      fx.amount = parseFloat(document.getElementById('editFxAmount').value) || 0;
+      fx.startMonth = parseInt(document.getElementById('editFxStart').value, 10);
+      fx.monthsCount = Math.min(12, Math.max(1, parseInt(document.getElementById('editFxCount').value, 10) || 1));
+
+      saveState();
+      closeModal();
+      renderContent();
+      showToast('Despesa fixa atualizada!', 'success');
+    }
+
+    function openEditEntryModal(entryId) {
+      const entry = state.entries.find(e => e.id === entryId);
+      if (!entry) return;
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800">Editar Conta</h3>
+          <button onclick="closeModal()" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <form onsubmit="saveEditEntryModal(event, '${entry.id}')" class="p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Descritivo</label>
+            <input type="text" id="editEntryDesc" required value="${escapeHtml(entry.description)}"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Data de vencimento</label>
+              <input type="date" id="editEntryDate" required min="2027-01-01" max="2027-12-31" value="${entry.dueDate}"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$)</label>
+              <input type="number" id="editEntryAmount" required min="0.01" step="0.01" value="${entry.amount}"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="editEntryStatus" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
+              <option value="open" ${entry.status === 'open' ? 'selected' : ''}>Em aberto</option>
+              <option value="paid" ${entry.status === 'paid' ? 'selected' : ''}>Pago</option>
+              <option value="overdue" ${entry.status === 'overdue' ? 'selected' : ''}>Vencido</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-xl bg-slatebrand-700 hover:bg-slatebrand-800 text-white cursor-pointer">Salvar</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveEditEntryModal(e, entryId) {
+      e.preventDefault();
+      const entry = state.entries.find(item => item.id === entryId);
+      if (!entry) return;
+
+      entry.description = document.getElementById('editEntryDesc').value.trim();
+      entry.dueDate = document.getElementById('editEntryDate').value;
+      entry.amount = parseFloat(document.getElementById('editEntryAmount').value) || 0;
+      entry.status = document.getElementById('editEntryStatus').value;
+
+      saveState();
+      closeModal();
+      renderTabs();
+      renderContent();
+      showToast('Conta atualizada com sucesso!', 'success');
+    }
+
+    function openConfirmClearModal() {
+      openModal(`
+        <div class="p-6 text-center space-y-4">
+          <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">Limpar todos os dados?</h3>
+            <p class="text-sm text-slate-500 mt-1">Essa ação apagará todas as despesas fixas e todos os lançamentos mensais de 2027 salvos na sua conta.</p>
+          </div>
+          <div class="flex justify-center gap-3 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancelar</button>
+            <button onclick="confirmClearAllData()" class="px-4 py-2 text-sm font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Sim, limpar tudo</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmClearAllData() {
+      state.fixedExpenses = [];
+      state.entries = [];
+      saveState();
+      closeModal();
+      renderTabs();
+      renderContent();
+      showToast('Todos os dados foram removidos.', 'info');
+    }
+
+    // =========================================================================
+    // BACKUP: EXPORTAR / IMPORTAR JSON
+    // =========================================================================
+    function exportBackup() {
+      try {
+        const dataStr = JSON.stringify({
+          app: 'Gestão Financeira 2027',
+          exportedAt: new Date().toISOString(),
+          fixedExpenses: state.fixedExpenses,
+          entries: state.entries
+        }, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gestao-financeira-2027-backup-${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup (.json) exportado com sucesso!', 'success');
+      } catch (err) {
+        showToast('Erro ao exportar backup.', 'error');
+      }
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.fixedExpenses)) {
+            throw new Error('Formato inválido');
+          }
+          state.fixedExpenses = parsed.fixedExpenses;
+          state.entries = parsed.entries;
+          saveState();
+          renderTabs();
+          renderContent();
+          showToast('Backup importado com sucesso!', 'success');
+        } catch (err) {
+          showToast('Arquivo JSON inválido ou incompatível.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Fechar modal ao clicar fora
+    document.getElementById('modalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+
+    // =========================================================================
+    // AUTENTICAÇÃO E SINCRONIZAÇÃO
+    // =========================================================================
+    function setScreen(screen) {
+      const loading = document.getElementById('loadingScreen');
+      const login = document.getElementById('loginScreen');
+      const appShell = document.getElementById('appShell');
+      loading.classList.toggle('hidden', screen !== 'loading');
+      loading.classList.toggle('flex', screen === 'loading');
+      login.classList.toggle('hidden', screen !== 'login');
+      login.classList.toggle('flex', screen === 'login');
+      appShell.classList.toggle('hidden', screen !== 'app');
+      appShell.classList.toggle('flex', screen === 'app');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function showLoginError(message) {
+      const el = document.getElementById('loginError');
+      if (!message) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function friendlyFirebaseError(err, fallback) {
+      const code = err?.code || '';
+      if (code.includes('permission-denied')) return 'Sem permissão para acessar estes dados. Confira se as regras do Firestore foram publicadas.';
+      if (code.includes('unauthorized-domain')) return 'Este endereço ainda não foi autorizado no Firebase. Adicione o domínio em Authentication > Configurações > Domínios autorizados.';
+      if (code.includes('operation-not-allowed')) return 'O login com Google ainda não foi ativado no Firebase.';
+      if (code.includes('invalid-api-key') || code.includes('api-key-not-valid') || code.includes('app-not-authorized')) return 'A configuração do Firebase parece incompleta. Confira o firebaseConfig no arquivo.';
+      if (code.includes('network-request-failed') || code.includes('unavailable')) return 'Falha de conexão. Confira sua internet e tente novamente.';
+      if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) return 'A janela de login foi fechada antes de concluir.';
+      return fallback;
+    }
+
+    async function signInWithGoogle() {
+      const button = document.getElementById('loginButton');
+      showLoginError('');
+      if (!isFirebaseConfigured || !auth) {
+        showLoginError('Falta colar a configuração do Firebase (firebaseConfig) no arquivo public/index.html. Veja o passo a passo no README.md.');
+        return;
+      }
+      button.disabled = true;
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        console.warn('Login por popup falhou; tentando redirecionamento:', err);
+        const fallbackCodes = ['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/operation-not-supported-in-this-environment'];
+        if (fallbackCodes.includes(err?.code)) {
+          try {
+            await signInWithRedirect(auth, googleProvider);
+            return;
+          } catch (redirectErr) {
+            console.error('Erro no login por redirecionamento:', redirectErr);
+            showLoginError(friendlyFirebaseError(redirectErr, 'Não foi possível entrar com Google. Tente novamente.'));
+          }
+        } else {
+          console.error('Erro no login com Google:', err);
+          showLoginError(friendlyFirebaseError(err, 'Não foi possível entrar com Google. Tente novamente.'));
+        }
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function signOutUser() {
+      try {
+        clearTimeout(saveTimer);
+        await signOut(auth);
+      } catch (err) {
+        console.error('Erro ao sair:', err);
+        showToast('Não foi possível sair agora. Tente novamente.', 'error');
+      }
+    }
+
+    function renderUser(user) {
+      const nameEl = document.getElementById('userName');
+      const photoEl = document.getElementById('userPhoto');
+      nameEl.textContent = user.displayName || user.email || 'Minha conta';
+      if (user.photoURL) {
+        photoEl.src = user.photoURL;
+        photoEl.alt = user.displayName ? `Foto de ${user.displayName}` : 'Foto da conta';
+        photoEl.classList.remove('hidden');
+      } else {
+        photoEl.removeAttribute('src');
+        photoEl.classList.add('hidden');
+      }
+    }
+
+    function startUserSync(user) {
+      if (unsubscribeUserDoc) unsubscribeUserDoc();
+      setScreen('loading');
+      const userRef = doc(db, 'users', user.uid);
+      unsubscribeUserDoc = onSnapshot(userRef, async (snapshot) => {
+        if (!snapshot.exists()) {
+          try {
+            await setDoc(userRef, { fixedExpenses: [], entries: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          } catch (err) {
+            console.error('Erro ao criar documento do usuário:', err);
+            setScreen('login');
+            showLoginError(friendlyFirebaseError(err, 'Não foi possível preparar seus dados. Tente novamente.'));
+          }
+          return;
+        }
+        const remote = sanitizeState(snapshot.data());
+        const remoteJson = JSON.stringify(remote);
+        if (remoteJson !== lastRemoteJson) {
+          applyingRemoteState = true;
+          state = remote;
+          lastRemoteJson = remoteJson;
+          renderTabs();
+          renderContent();
+          applyingRemoteState = false;
+        }
+        renderUser(user);
+        setScreen('app');
+      }, (err) => {
+        console.error('Erro ao acompanhar dados no Firestore:', err);
+        setScreen('login');
+        showLoginError(friendlyFirebaseError(err, 'Não foi possível carregar seus dados. Tente novamente.'));
+      });
+    }
+
+    // Funções chamadas pelos atributos onclick/onchange/onsubmit do HTML.
+    Object.assign(window, {
+      exportBackup,
+      importBackup,
+      openConfirmClearModal,
+      switchTab,
+      replicateFixedExpense,
+      openEditFixedModal,
+      deleteFixedExpense,
+      handleAddFixedExpense,
+      handleAddMonthEntry,
+      changeEntryStatus,
+      deleteEntry,
+      updateMonthSearch,
+      updateMonthStatusFilter,
+      closeModal,
+      saveEditFixedModal,
+      openEditEntryModal,
+      saveEditEntryModal,
+      confirmClearAllData,
+      signInWithGoogle,
+      signOutUser
+    });
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    const dateEl = document.getElementById('currentDateInfo');
+    if (dateEl) {
+      const now = new Date();
+      dateEl.textContent = `Data de referência para vencimentos: ${now.toLocaleDateString('pt-BR')}`;
+    }
+    if (window.lucide) lucide.createIcons();
+
+    if (!isFirebaseConfigured) {
+      setScreen('login');
+      showLoginError('Falta colar a configuração do Firebase (firebaseConfig) no arquivo public/index.html. Veja o passo a passo no README.md.');
+    } else {
+      getRedirectResult(auth).catch((err) => {
+        console.error('Erro ao concluir login por redirecionamento:', err);
+        showLoginError(friendlyFirebaseError(err, 'Não foi possível concluir o login. Tente novamente.'));
+      });
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        showLoginError('');
+        if (!user) {
+          if (unsubscribeUserDoc) unsubscribeUserDoc();
+          unsubscribeUserDoc = null;
+          state = { fixedExpenses: [], entries: [] };
+          lastRemoteJson = '';
+          setScreen('login');
+          return;
+        }
+        startUserSync(user);
+      });
+    }
+  </script>
+</body>
+</html>
