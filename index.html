@@ -21,16 +21,16 @@
           },
           colors: {
             slatebrand: {
-              50: '#f4f7f9',
-              100: '#e8eef3',
-              200: '#cfdbe4',
-              300: '#a6bdce',
-              400: '#779ab3',
-              500: '#537b98',
-              600: '#40627c',
-              700: '#355065',
-              800: '#2e4455',
-              900: '#293a48',
+              50: 'rgb(var(--brand-50) / <alpha-value>)',
+              100: 'rgb(var(--brand-100) / <alpha-value>)',
+              200: 'rgb(var(--brand-200) / <alpha-value>)',
+              300: 'rgb(var(--brand-300) / <alpha-value>)',
+              400: 'rgb(var(--brand-400) / <alpha-value>)',
+              500: 'rgb(var(--brand-500) / <alpha-value>)',
+              600: 'rgb(var(--brand-600) / <alpha-value>)',
+              700: 'rgb(var(--brand-700) / <alpha-value>)',
+              800: 'rgb(var(--brand-800) / <alpha-value>)',
+              900: 'rgb(var(--brand-900) / <alpha-value>)',
             }
           }
         }
@@ -61,7 +61,66 @@
     .animate-fade-in {
       animation: fadeInScale 0.18s ease-out forwards;
     }
+
+    /* Temas de cores: trocam a paleta principal (slatebrand) inteira.
+       Valores em canais RGB para funcionar com opacidade do Tailwind. */
+    :root, :root[data-theme="azul"] {
+      --brand-50: 244 247 249; --brand-100: 232 238 243; --brand-200: 207 219 228;
+      --brand-300: 166 189 206; --brand-400: 119 154 179; --brand-500: 83 123 152;
+      --brand-600: 64 98 124; --brand-700: 53 80 101; --brand-800: 46 68 85; --brand-900: 41 58 72;
+    }
+    :root[data-theme="verde"] {
+      --brand-50: 236 253 245; --brand-100: 209 250 229; --brand-200: 167 243 208;
+      --brand-300: 110 231 183; --brand-400: 52 211 153; --brand-500: 16 185 129;
+      --brand-600: 5 150 105; --brand-700: 4 120 87; --brand-800: 6 95 70; --brand-900: 6 78 59;
+    }
+    :root[data-theme="turquesa"] {
+      --brand-50: 240 253 250; --brand-100: 204 251 241; --brand-200: 153 246 228;
+      --brand-300: 94 234 212; --brand-400: 45 212 191; --brand-500: 20 184 166;
+      --brand-600: 13 148 136; --brand-700: 15 118 110; --brand-800: 17 94 89; --brand-900: 19 78 74;
+    }
+    :root[data-theme="roxo"] {
+      --brand-50: 245 243 255; --brand-100: 237 233 254; --brand-200: 221 214 254;
+      --brand-300: 196 181 253; --brand-400: 167 139 250; --brand-500: 139 92 246;
+      --brand-600: 124 58 237; --brand-700: 109 40 217; --brand-800: 91 33 182; --brand-900: 76 29 149;
+    }
+    :root[data-theme="rosa"] {
+      --brand-50: 253 242 248; --brand-100: 252 231 243; --brand-200: 251 207 232;
+      --brand-300: 249 168 212; --brand-400: 244 114 182; --brand-500: 236 72 153;
+      --brand-600: 219 39 119; --brand-700: 190 24 93; --brand-800: 157 23 77; --brand-900: 131 24 67;
+    }
+    :root[data-theme="laranja"] {
+      --brand-50: 255 247 237; --brand-100: 255 237 213; --brand-200: 254 215 170;
+      --brand-300: 253 186 116; --brand-400: 251 146 60; --brand-500: 249 115 22;
+      --brand-600: 234 88 12; --brand-700: 194 65 12; --brand-800: 154 52 18; --brand-900: 124 45 18;
+    }
+    :root[data-theme="grafite"] {
+      --brand-50: 250 250 250; --brand-100: 244 244 245; --brand-200: 228 228 231;
+      --brand-300: 212 212 216; --brand-400: 161 161 170; --brand-500: 113 113 122;
+      --brand-600: 82 82 91; --brand-700: 63 63 70; --brand-800: 39 39 42; --brand-900: 24 24 27;
+    }
   </style>
+
+  <script>
+    // Aplica o tema salvo neste aparelho já no carregamento (antes do login).
+    // Só a cor fica no localStorage; os dados financeiros ficam no Firebase.
+    (function () {
+      var THEMES = ['azul', 'verde', 'turquesa', 'roxo', 'rosa', 'laranja', 'grafite'];
+      var saved = 'azul';
+      try { saved = localStorage.getItem('gestao_financeira_tema') || 'azul'; } catch (e) {}
+      if (THEMES.indexOf(saved) === -1) saved = 'azul';
+      document.documentElement.setAttribute('data-theme', saved);
+      window.setTheme = function (theme) {
+        if (THEMES.indexOf(theme) === -1) theme = 'azul';
+        document.documentElement.setAttribute('data-theme', theme);
+        try { localStorage.setItem('gestao_financeira_tema', theme); } catch (e) {}
+        document.querySelectorAll('.theme-select').forEach(function (sel) { sel.value = theme; });
+      };
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.theme-select').forEach(function (sel) { sel.value = saved; });
+      });
+    })();
+  </script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
@@ -89,6 +148,19 @@
         <span>Entrar com Google</span>
       </button>
       <p id="loginError" class="hidden mt-4 text-sm leading-6 text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3"></p>
+      <label class="mt-5 inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+        <i data-lucide="palette" class="w-4 h-4 text-slatebrand-600"></i>
+        <span>Tema de cores</span>
+        <select class="theme-select px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-slatebrand-500 cursor-pointer" onchange="setTheme(this.value)" aria-label="Tema de cores">
+          <option value="azul">Azul ardósia</option>
+          <option value="verde">Verde</option>
+          <option value="turquesa">Turquesa</option>
+          <option value="roxo">Roxo</option>
+          <option value="rosa">Rosa</option>
+          <option value="laranja">Laranja</option>
+          <option value="grafite">Grafite</option>
+        </select>
+      </label>
       <p class="mt-5 text-xs leading-5 text-slate-400">Seus dados ficam salvos na nuvem, separados por conta. O mesmo link pode ser usado por outra pessoa, sem misturar os lançamentos.</p>
     </div>
   </div>
@@ -114,6 +186,19 @@
           <img id="userPhoto" alt="" referrerpolicy="no-referrer" class="hidden w-8 h-8 rounded-full border border-slatebrand-500/50 object-cover" />
           <span id="userName" class="text-xs font-medium text-slate-100 max-w-[150px] truncate"></span>
         </div>
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-800 text-slate-100 border border-slatebrand-600/50" title="Mudar a cor do tema">
+          <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Tema</span>
+          <select class="theme-select bg-transparent text-slate-100 font-semibold focus:outline-none cursor-pointer [&>option]:text-slate-800" onchange="setTheme(this.value)" aria-label="Tema de cores">
+            <option value="azul">Azul ardósia</option>
+            <option value="verde">Verde</option>
+            <option value="turquesa">Turquesa</option>
+            <option value="roxo">Roxo</option>
+            <option value="rosa">Rosa</option>
+            <option value="laranja">Laranja</option>
+            <option value="grafite">Grafite</option>
+          </select>
+        </label>
         <button onclick="exportBackup()" title="Exportar backup em JSON"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slatebrand-800 hover:bg-slatebrand-700 text-slate-100 border border-slatebrand-600/50 transition-colors cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -241,7 +326,7 @@
     // Estado da aplicação
     let state = {
       fixedExpenses: [], // { id, description, day, amount, startMonth, monthsCount }
-      entries: []        // { id, fixedId (opcional), description, dueDate (YYYY-MM-DD), amount, status ('paid' | 'open' | 'overdue') }
+      entries: []        // { id, fixedId (opcional), kind ('fixed' | 'variable'), description, dueDate (YYYY-MM-DD), amount, status ('paid' | 'open' | 'overdue') }
     };
 
     // Aba ativa: 'geral' ou índice do mês (0 a 11)
@@ -250,7 +335,8 @@
     // Filtros da aba mensal
     let monthFilter = {
       search: '',
-      status: 'all' // 'all' | 'paid' | 'open' | 'overdue'
+      status: 'all', // 'all' | 'paid' | 'open' | 'overdue'
+      kind: 'all'    // 'all' | 'fixed' | 'variable'
     };
 
     // =========================================================================
@@ -302,6 +388,12 @@
       return `${y}-${m}-${d}`;
     }
 
+    // Data padrão do formulário de despesa variável: hoje, trazido para 2027.
+    function defaultVariableDate() {
+      const now = new Date();
+      return buildDateString(YEAR, now.getMonth(), now.getDate());
+    }
+
     // Regra inteligente de status:
     // Se não estiver paga e a data de vencimento for anterior à data atual, é considerada 'overdue' (vencida)
     function getEffectiveStatus(entry) {
@@ -321,6 +413,13 @@
       return parseInt(parts[1], 10) - 1;
     }
 
+    // Tipo da despesa: 'fixed' (fixa) ou 'variable' (variável).
+    // Lançamentos antigos sem kind: fixa se veio de despesa fixa, senão variável.
+    function getEntryKind(entry) {
+      if (entry?.kind === 'fixed' || entry?.kind === 'variable') return entry.kind;
+      return entry?.fixedId ? 'fixed' : 'variable';
+    }
+
     // =========================================================================
     // PERSISTÊNCIA (Firestore, documento users/{uid})
     // =========================================================================
@@ -333,7 +432,9 @@
     function sanitizeState(data) {
       return {
         fixedExpenses: Array.isArray(data?.fixedExpenses) ? data.fixedExpenses : [],
-        entries: Array.isArray(data?.entries) ? data.entries : []
+        entries: Array.isArray(data?.entries)
+          ? data.entries.filter(e => e && typeof e === 'object').map(e => ({ ...e, kind: getEntryKind(e) }))
+          : []
       };
     }
 
@@ -398,11 +499,17 @@
       let countPaid = 0;
       let countOpen = 0;
       let countOverdue = 0;
+      let fixedTotal = 0;
+      let variableTotal = 0;
+      let countFixed = 0;
+      let countVariable = 0;
 
       for (const e of entriesList) {
         const val = Number(e.amount) || 0;
         const st = getEffectiveStatus(e);
         total += val;
+        if (getEntryKind(e) === 'fixed') { fixedTotal += val; countFixed++; }
+        else { variableTotal += val; countVariable++; }
         if (st === 'paid') {
           paid += val;
           countPaid++;
@@ -414,7 +521,7 @@
           countOpen++;
         }
       }
-      return { total, paid, open, overdue, count: entriesList.length, countPaid, countOpen, countOverdue };
+      return { total, paid, open, overdue, fixedTotal, variableTotal, count: entriesList.length, countPaid, countOpen, countOverdue, countFixed, countVariable };
     }
 
     // =========================================================================
@@ -424,6 +531,7 @@
       activeTab = tab;
       monthFilter.search = '';
       monthFilter.status = 'all';
+      monthFilter.kind = 'all';
       renderTabs();
       renderContent();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -608,6 +716,11 @@
                 <p class="mt-1 text-xs text-rose-600/80">${annualTotals.countOverdue} conta(s) em atraso</p>
               </div>
             </div>
+            <p class="mt-3 text-xs text-slate-500">
+              <span class="font-semibold text-slatebrand-700">Fixas:</span> ${formatCurrency(annualTotals.fixedTotal)} (${annualTotals.countFixed})
+              <span class="mx-1 text-slate-300">•</span>
+              <span class="font-semibold text-violet-700">Variáveis:</span> ${formatCurrency(annualTotals.variableTotal)} (${annualTotals.countVariable})
+            </p>
           </section>
 
           ${isEmpty ? `
@@ -619,6 +732,41 @@
               </div>
             </div>
           ` : ''}
+
+          <!-- Formulário rápido de Despesa Variável -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+              <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="shopping-basket" class="w-5 h-5 text-violet-600"></i>
+                <span>Adicionar Despesa Variável</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Para gastos que mudam todo mês ou acontecem uma vez só: mercado, farmácia, passeio, conserto... Cai direto no mês da data escolhida.</p>
+            </div>
+            <form onsubmit="handleAddVariableExpense(event)" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+              <div class="sm:col-span-2 lg:col-span-5">
+                <label for="varDesc" class="block text-xs font-semibold text-slate-700 mb-1">Descrição *</label>
+                <input type="text" id="varDesc" required placeholder="Ex.: Mercado, Farmácia, Combustível"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-3">
+                <label for="varDate" class="block text-xs font-semibold text-slate-700 mb-1">Data *</label>
+                <input type="date" id="varDate" required min="2027-01-01" max="2027-12-31" value="${defaultVariableDate()}"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label for="varAmount" class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$) *</label>
+                <input type="number" id="varAmount" required min="0.01" step="0.01" placeholder="0,00"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500 focus:border-slatebrand-500" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-2">
+                <button type="submit"
+                  class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-violet-600 hover:bg-violet-700 text-white shadow-sm transition-colors cursor-pointer">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Adicionar</span>
+                </button>
+              </div>
+            </form>
+          </section>
 
           <!-- Formulário de Despesas Fixas -->
           <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -740,6 +888,7 @@
       const filteredEntries = monthEntriesAll.filter(e => {
         const effStatus = getEffectiveStatus(e);
         if (monthFilter.status !== 'all' && effStatus !== monthFilter.status) return false;
+        if (monthFilter.kind !== 'all' && getEntryKind(e) !== monthFilter.kind) return false;
         if (monthFilter.search.trim()) {
           const q = monthFilter.search.trim().toLowerCase();
           if (!e.description.toLowerCase().includes(q)) return false;
@@ -785,7 +934,9 @@
               <td class="px-4 py-3 text-sm font-medium ${st === 'paid' ? 'text-emerald-950' : st === 'overdue' ? 'text-rose-950' : 'text-slate-800'}">
                 <div class="flex items-center gap-2">
                   <span>${escapeHtml(entry.description)}</span>
-                  ${entry.fixedId ? `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slatebrand-100 text-slatebrand-700" title="Originada de Despesa Fixa">Fixa</span>` : ''}
+                  ${getEntryKind(entry) === 'fixed'
+                    ? `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slatebrand-100 text-slatebrand-700 border border-slatebrand-200" title="Despesa fixa">Fixa</span>`
+                    : `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 border border-violet-200" title="Despesa variável">Variável</span>`}
                 </div>
               </td>
               <td class="px-4 py-3 text-sm text-center whitespace-nowrap ${st === 'overdue' ? 'text-rose-700 font-semibold' : 'text-slate-600'}">
@@ -850,6 +1001,7 @@
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total do Mês</span>
                 <p class="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900">${formatCurrency(totals.total)}</p>
                 <span class="text-xs text-slate-500">${totals.count} conta(s)</span>
+                <p class="mt-1 text-[11px] leading-4 text-slate-500">Fixas <strong class="text-slatebrand-700">${formatCurrency(totals.fixedTotal)}</strong> • Variáveis <strong class="text-violet-700">${formatCurrency(totals.variableTotal)}</strong></p>
               </div>
               <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
                 <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Pago</span>
@@ -874,16 +1026,24 @@
             <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-4 h-4 text-slatebrand-600"></i>
-                <span>Adicionar conta avulsa em ${m.full}/2027</span>
+                <span>Adicionar despesa em ${m.full}/2027</span>
               </h3>
             </div>
             <form onsubmit="handleAddMonthEntry(event, ${monthIndex})" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
-              <div class="sm:col-span-2 lg:col-span-4">
+              <div class="sm:col-span-2 lg:col-span-3">
                 <label for="entryDesc" class="block text-xs font-semibold text-slate-700 mb-1">Descritivo da conta *</label>
                 <input type="text" id="entryDesc" required placeholder="Ex.: Cartão de crédito, Manutenção"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
               </div>
-              <div class="lg:col-span-3">
+              <div class="lg:col-span-2">
+                <label for="entryKind" class="block text-xs font-semibold text-slate-700 mb-1">Tipo *</label>
+                <select id="entryKind"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
+                  <option value="variable" selected>Variável</option>
+                  <option value="fixed">Fixa (avulsa)</option>
+                </select>
+              </div>
+              <div class="lg:col-span-2">
                 <label for="entryDate" class="block text-xs font-semibold text-slate-700 mb-1">Data de vencimento *</label>
                 <input type="date" id="entryDate" required min="${minDate}" max="${maxDate}" value="${defaultDate}"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
@@ -939,6 +1099,21 @@
                     class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       monthFilter.status === btn.id
                         ? 'bg-slatebrand-700 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }">
+                    ${btn.label}
+                  </button>
+                `).join('')}
+                <span class="text-[11px] font-semibold text-slate-400 ml-2">Tipo:</span>
+                ${[
+                  { id: 'all', label: 'Todas' },
+                  { id: 'fixed', label: 'Fixas' },
+                  { id: 'variable', label: 'Variáveis' }
+                ].map(btn => `
+                  <button onclick="updateMonthKindFilter('${btn.id}')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      monthFilter.kind === btn.id
+                        ? (btn.id === 'variable' ? 'bg-violet-600 text-white' : 'bg-slatebrand-700 text-white')
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }">
                     ${btn.label}
@@ -1029,6 +1204,7 @@
         state.entries.push({
           id: generateId(),
           fixedId: fx.id,
+          kind: 'fixed',
           description: fx.description,
           dueDate,
           amount: fx.amount,
@@ -1068,6 +1244,7 @@
       const dueDate = document.getElementById('entryDate').value;
       const amount = parseFloat(document.getElementById('entryAmount').value);
       const status = document.getElementById('entryStatus').value;
+      const kind = document.getElementById('entryKind').value === 'fixed' ? 'fixed' : 'variable';
 
       if (!description || !dueDate || isNaN(amount) || amount <= 0) {
         showToast('Preencha todos os campos obrigatórios corretamente.', 'warning');
@@ -1076,6 +1253,7 @@
 
       state.entries.push({
         id: generateId(),
+        kind,
         description,
         dueDate,
         amount,
@@ -1085,7 +1263,7 @@
       saveState();
       renderTabs();
       renderContent();
-      showToast(`Conta "${description}" adicionada em ${MONTHS[monthIndex].full}/2027.`, 'success');
+      showToast(`${kind === 'fixed' ? 'Despesa fixa' : 'Despesa variável'} "${description}" adicionada em ${MONTHS[monthIndex].full}/2027.`, 'success');
     }
 
     function changeEntryStatus(entryId, newStatus) {
@@ -1123,6 +1301,42 @@
     function updateMonthStatusFilter(status) {
       monthFilter.status = status;
       renderContent();
+    }
+
+    function updateMonthKindFilter(kind) {
+      monthFilter.kind = kind;
+      renderContent();
+    }
+
+    // Formulário rápido da aba Geral: lança a despesa variável no mês da data.
+    function handleAddVariableExpense(e) {
+      e.preventDefault();
+      const description = document.getElementById('varDesc').value.trim();
+      const dueDate = document.getElementById('varDate').value;
+      const amount = parseFloat(document.getElementById('varAmount').value);
+
+      if (!description || !dueDate || isNaN(amount) || amount <= 0) {
+        showToast('Preencha descrição, data e um valor válido.', 'warning');
+        return;
+      }
+      if (dueDate < '2027-01-01' || dueDate > '2027-12-31') {
+        showToast('Escolha uma data dentro de 2027.', 'warning');
+        return;
+      }
+
+      state.entries.push({
+        id: generateId(),
+        kind: 'variable',
+        description,
+        dueDate,
+        amount,
+        status: 'open'
+      });
+
+      const monthIndex = getMonthFromISO(dueDate);
+      saveState();
+      switchTab(monthIndex);
+      showToast(`Despesa variável "${description}" adicionada em ${MONTHS[monthIndex].full}/2027.`, 'success');
     }
 
     // =========================================================================
@@ -1239,13 +1453,22 @@
                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slatebrand-500" />
             </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-            <select id="editEntryStatus" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
-              <option value="open" ${entry.status === 'open' ? 'selected' : ''}>Em aberto</option>
-              <option value="paid" ${entry.status === 'paid' ? 'selected' : ''}>Pago</option>
-              <option value="overdue" ${entry.status === 'overdue' ? 'selected' : ''}>Vencido</option>
-            </select>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo</label>
+              <select id="editEntryKind" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
+                <option value="variable" ${getEntryKind(entry) === 'variable' ? 'selected' : ''}>Variável</option>
+                <option value="fixed" ${getEntryKind(entry) === 'fixed' ? 'selected' : ''}>Fixa</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+              <select id="editEntryStatus" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slatebrand-500">
+                <option value="open" ${entry.status === 'open' ? 'selected' : ''}>Em aberto</option>
+                <option value="paid" ${entry.status === 'paid' ? 'selected' : ''}>Pago</option>
+                <option value="overdue" ${entry.status === 'overdue' ? 'selected' : ''}>Vencido</option>
+              </select>
+            </div>
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancelar</button>
@@ -1264,6 +1487,7 @@
       entry.dueDate = document.getElementById('editEntryDate').value;
       entry.amount = parseFloat(document.getElementById('editEntryAmount').value) || 0;
       entry.status = document.getElementById('editEntryStatus').value;
+      entry.kind = document.getElementById('editEntryKind').value === 'fixed' ? 'fixed' : 'variable';
 
       saveState();
       closeModal();
@@ -1338,7 +1562,9 @@
             throw new Error('Formato inválido');
           }
           state.fixedExpenses = parsed.fixedExpenses;
-          state.entries = parsed.entries;
+          state.entries = parsed.entries
+            .filter(item => item && typeof item === 'object')
+            .map(item => ({ ...item, kind: getEntryKind(item) }));
           saveState();
           renderTabs();
           renderContent();
@@ -1498,6 +1724,8 @@
       deleteEntry,
       updateMonthSearch,
       updateMonthStatusFilter,
+      updateMonthKindFilter,
+      handleAddVariableExpense,
       closeModal,
       saveEditFixedModal,
       openEditEntryModal,
